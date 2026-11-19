@@ -103,14 +103,6 @@ export async function initDatabase() {
     );
   `);
 
-  /*
-    MIGRACIÓN:
-    Si la base ya existía antes de agregar foto_perfil,
-    CREATE TABLE IF NOT EXISTS no modifica la tabla existente.
-
-    Por eso verificamos si la columna ya existe.
-  */
-
   const userColumns =
     await db.getAllAsync<{
       name: string;
@@ -923,11 +915,6 @@ export async function updateExpense(
         }
       }
 
-      /*
-        1. Devolver el gasto anterior
-           a la cuenta original.
-      */
-
       await db.runAsync(
         `
         UPDATE cuentas
@@ -942,10 +929,6 @@ export async function updateExpense(
         oldExpense.cuenta_id,
         usuarioId
       );
-
-      /*
-        2. Actualizar gasto.
-      */
 
       await db.runAsync(
         `
@@ -970,10 +953,6 @@ export async function updateExpense(
         gastoId,
         usuarioId
       );
-
-      /*
-        3. Descontar nuevo gasto.
-      */
 
       await db.runAsync(
         `
@@ -1026,10 +1005,6 @@ export async function deleteExpense(
         );
       }
 
-      /*
-        Devolver el dinero.
-      */
-
       await db.runAsync(
         `
         UPDATE cuentas
@@ -1044,10 +1019,6 @@ export async function deleteExpense(
         expense.cuenta_id,
         usuarioId
       );
-
-      /*
-        Eliminar gasto.
-      */
 
       await db.runAsync(
         `
@@ -1067,13 +1038,79 @@ export async function deleteExpense(
    PRESUPUESTOS
    ========================================================= */
 
+/* =========================================================
+   PRESUPUESTOS
+   ========================================================= */
+
+/*
+  El periodo se guarda con formato:
+
+  YYYY-MM
+
+  Ejemplo:
+  2026-11
+
+  De esta forma podemos relacionar el presupuesto
+  con los gastos del mismo mes.
+*/
+
 export async function createBudget(
   usuarioId: number,
-  categoriaId: number | null,
+  categoriaId: number,
   montoLimite: number,
   periodo: string
 ) {
   const db = await getDatabase();
+
+  if (montoLimite <= 0) {
+    throw new Error(
+      'El límite del presupuesto debe ser mayor que cero.'
+    );
+  }
+
+  const category =
+    await db.getFirstAsync<{
+      id: number;
+    }>(
+      `
+      SELECT id
+      FROM categorias
+
+      WHERE id = ?
+      AND usuario_id = ?
+      `,
+      categoriaId,
+      usuarioId
+    );
+
+  if (!category) {
+    throw new Error(
+      'La categoría seleccionada no existe.'
+    );
+  }
+
+  const existingBudget =
+    await db.getFirstAsync<{
+      id: number;
+    }>(
+      `
+      SELECT id
+      FROM presupuestos
+
+      WHERE usuario_id = ?
+      AND categoria_id = ?
+      AND periodo = ?
+      `,
+      usuarioId,
+      categoriaId,
+      periodo
+    );
+
+  if (existingBudget) {
+    throw new Error(
+      'Ya existe un presupuesto para esta categoría en el periodo seleccionado.'
+    );
+  }
 
   const result =
     await db.runAsync(
@@ -1095,28 +1132,375 @@ export async function createBudget(
   return result.lastInsertRowId;
 }
 
+/* =========================================================
+   LISTADO DE PRESUPUESTOS
+   ========================================================= */
+
 export async function getBudgets(
+  usuarioId: number,
+  periodo?: string
+) {
+  const db = await getDatabase();
+
+  let periodFilter = '';
+
+  const params: (
+    | number
+    | string
+  )[] = [usuarioId];
+
+  if (periodo) {
+    periodFilter = `
+      AND p.periodo = ?
+    `;
+
+    params.push(periodo);
+  }
+
+  return await db.getAllAsync<{
+    id: number;
+    categoria_id: number;
+    categoria: string;
+    categoria_color: string | null;
+    monto_limite: number;
+    periodo: string;
+    gastado: number;
+    disponible: number;
+    porcentaje: number;
+  }>(
+    `
+    SELECT
+      p.id,
+      p.categoria_id,
+
+      c.nombre
+        AS categoria,
+
+      c.color
+        AS categoria_color,
+
+      p.monto_limite,
+      p.periodo,
+
+      COALESCE(
+        SUM(g.monto),
+        0
+      ) AS gastado,
+
+      p.monto_limite -
+      COALESCE(
+        SUM(g.monto),
+        0
+      ) AS disponible,
+
+      CASE
+        WHEN p.monto_limite > 0
+        THEN (
+          COALESCE(
+            SUM(g.monto),
+            0
+          ) /
+          p.monto_limite
+        ) * 100
+
+        ELSE 0
+      END AS porcentaje
+
+    FROM presupuestos p
+
+    INNER JOIN categorias c
+      ON p.categoria_id = c.id
+
+    LEFT JOIN gastos g
+      ON g.usuario_id = p.usuario_id
+      AND g.categoria_id = p.categoria_id
+      AND SUBSTR(
+        g.fecha,
+        1,
+        7
+      ) = p.periodo
+
+    WHERE p.usuario_id = ?
+
+    ${periodFilter}
+
+    GROUP BY
+      p.id,
+      p.categoria_id,
+      c.nombre,
+      c.color,
+      p.monto_limite,
+      p.periodo
+
+    ORDER BY
+      p.periodo DESC,
+      c.nombre ASC
+    `,
+    ...params
+  );
+}
+
+/* =========================================================
+   OBTENER UN PRESUPUESTO
+   ========================================================= */
+
+export async function getBudgetById(
+  presupuestoId: number,
   usuarioId: number
 ) {
   const db = await getDatabase();
 
-  return await db.getAllAsync(
+  return await db.getFirstAsync<{
+    id: number;
+    categoria_id: number;
+    categoria: string;
+    categoria_color: string | null;
+
+    monto_limite: number;
+    periodo: string;
+
+    gastado: number;
+    disponible: number;
+    porcentaje: number;
+  }>(
     `
     SELECT
-      presupuestos.*,
-      categorias.nombre
-        AS categoria
+      p.id,
+      p.categoria_id,
 
-    FROM presupuestos
+      c.nombre
+        AS categoria,
 
-    LEFT JOIN categorias
-      ON presupuestos.categoria_id =
-         categorias.id
+      c.color
+        AS categoria_color,
 
-    WHERE presupuestos.usuario_id = ?
+      p.monto_limite,
+      p.periodo,
+
+      COALESCE(
+        SUM(g.monto),
+        0
+      ) AS gastado,
+
+      p.monto_limite -
+      COALESCE(
+        SUM(g.monto),
+        0
+      ) AS disponible,
+
+      CASE
+        WHEN p.monto_limite > 0
+
+        THEN (
+          COALESCE(
+            SUM(g.monto),
+            0
+          ) /
+          p.monto_limite
+        ) * 100
+
+        ELSE 0
+      END AS porcentaje
+
+    FROM presupuestos p
+
+    INNER JOIN categorias c
+      ON p.categoria_id = c.id
+
+    LEFT JOIN gastos g
+      ON g.usuario_id = p.usuario_id
+      AND g.categoria_id = p.categoria_id
+      AND SUBSTR(
+        g.fecha,
+        1,
+        7
+      ) = p.periodo
+
+    WHERE p.id = ?
+    AND p.usuario_id = ?
+
+    GROUP BY
+      p.id,
+      p.categoria_id,
+      c.nombre,
+      c.color,
+      p.monto_limite,
+      p.periodo
     `,
+    presupuestoId,
     usuarioId
   );
+}
+
+/* =========================================================
+   EDITAR PRESUPUESTO
+   ========================================================= */
+
+export async function updateBudget(
+  presupuestoId: number,
+  usuarioId: number,
+  categoriaId: number,
+  montoLimite: number,
+  periodo: string
+) {
+  const db = await getDatabase();
+
+  if (montoLimite <= 0) {
+    throw new Error(
+      'El límite del presupuesto debe ser mayor que cero.'
+    );
+  }
+
+  const category =
+    await db.getFirstAsync<{
+      id: number;
+    }>(
+      `
+      SELECT id
+      FROM categorias
+
+      WHERE id = ?
+      AND usuario_id = ?
+      `,
+      categoriaId,
+      usuarioId
+    );
+
+  if (!category) {
+    throw new Error(
+      'La categoría seleccionada no existe.'
+    );
+  }
+
+  const duplicate =
+    await db.getFirstAsync<{
+      id: number;
+    }>(
+      `
+      SELECT id
+      FROM presupuestos
+
+      WHERE usuario_id = ?
+      AND categoria_id = ?
+      AND periodo = ?
+      AND id != ?
+      `,
+      usuarioId,
+      categoriaId,
+      periodo,
+      presupuestoId
+    );
+
+  if (duplicate) {
+    throw new Error(
+      'Ya existe otro presupuesto para esta categoría en ese periodo.'
+    );
+  }
+
+  await db.runAsync(
+    `
+    UPDATE presupuestos
+
+    SET
+      categoria_id = ?,
+      monto_limite = ?,
+      periodo = ?
+
+    WHERE id = ?
+    AND usuario_id = ?
+    `,
+    categoriaId,
+    montoLimite,
+    periodo,
+    presupuestoId,
+    usuarioId
+  );
+}
+
+/* =========================================================
+   ELIMINAR PRESUPUESTO
+   ========================================================= */
+
+export async function deleteBudget(
+  presupuestoId: number,
+  usuarioId: number
+) {
+  const db = await getDatabase();
+
+  await db.runAsync(
+    `
+    DELETE FROM presupuestos
+
+    WHERE id = ?
+    AND usuario_id = ?
+    `,
+    presupuestoId,
+    usuarioId
+  );
+}
+
+/* =========================================================
+   RESUMEN DE PRESUPUESTOS
+   ========================================================= */
+
+export async function getBudgetSummary(
+  usuarioId: number,
+  periodo: string
+) {
+  const budgets =
+    await getBudgets(
+      usuarioId,
+      periodo
+    );
+
+  const totalLimite =
+    budgets.reduce(
+      (sum, budget) =>
+        sum +
+        Number(
+          budget.monto_limite
+        ),
+      0
+    );
+
+  const totalGastado =
+    budgets.reduce(
+      (sum, budget) =>
+        sum +
+        Number(
+          budget.gastado
+        ),
+      0
+    );
+
+  const disponible =
+    totalLimite -
+    totalGastado;
+
+  const porcentaje =
+    totalLimite > 0
+      ? (
+          totalGastado /
+          totalLimite
+        ) * 100
+      : 0;
+
+  const excedidos =
+    budgets.filter(
+      (budget) =>
+        budget.gastado >
+        budget.monto_limite
+    ).length;
+
+  return {
+    totalLimite,
+    totalGastado,
+    disponible,
+    porcentaje,
+    totalPresupuestos:
+      budgets.length,
+    excedidos,
+  };
 }
 
 /* =========================================================
@@ -1445,4 +1829,747 @@ export async function getExpenseCount(
     );
 
   return result?.total ?? 0;
+}
+
+/* =========================================================
+   REPORTES
+   ========================================================= */
+
+/*
+  Las fechas deben enviarse en formato:
+
+  YYYY-MM-DD
+
+  Ejemplo:
+
+  fechaInicio = "2026-11-01"
+  fechaFin = "2026-11-30"
+
+  Si no se envían fechas, el reporte usa
+  todos los gastos registrados.
+*/
+
+function buildExpenseDateFilter(
+  alias: string,
+  fechaInicio?: string,
+  fechaFin?: string
+) {
+  let sql = '';
+
+  const params: string[] = [];
+
+  if (fechaInicio) {
+    sql += `
+      AND ${alias}.fecha >= ?
+    `;
+
+    params.push(fechaInicio);
+  }
+
+  if (fechaFin) {
+    sql += `
+      AND ${alias}.fecha <= ?
+    `;
+
+    params.push(fechaFin);
+  }
+
+  return {
+    sql,
+    params,
+  };
+}
+
+/* =========================================================
+   RESUMEN GENERAL DEL REPORTE
+   ========================================================= */
+
+export async function getReportSummary(
+  usuarioId: number,
+  fechaInicio?: string,
+  fechaFin?: string
+) {
+  const db = await getDatabase();
+
+  const filter =
+    buildExpenseDateFilter(
+      'gastos',
+      fechaInicio,
+      fechaFin
+    );
+
+  const expenses =
+    await db.getFirstAsync<{
+      total_gastos: number;
+      movimientos: number;
+    }>(
+      `
+      SELECT
+        COALESCE(
+          SUM(gastos.monto),
+          0
+        ) AS total_gastos,
+
+        COUNT(gastos.id)
+          AS movimientos
+
+      FROM gastos
+
+      WHERE gastos.usuario_id = ?
+
+      ${filter.sql}
+      `,
+      usuarioId,
+      ...filter.params
+    );
+
+  const accounts =
+    await db.getFirstAsync<{
+      total_cuentas: number;
+      saldo_total: number;
+    }>(
+      `
+      SELECT
+        COUNT(id)
+          AS total_cuentas,
+
+        COALESCE(
+          SUM(saldo_actual),
+          0
+        ) AS saldo_total
+
+      FROM cuentas
+
+      WHERE usuario_id = ?
+      `,
+      usuarioId
+    );
+
+  const savings =
+    await getSavingsProgress(
+      usuarioId
+    );
+
+  return {
+    saldoDisponible:
+      accounts?.saldo_total ?? 0,
+
+    totalGastos:
+      expenses?.total_gastos ?? 0,
+
+    totalAhorrado:
+      savings.acumulado,
+
+    objetivoAhorro:
+      savings.objetivo,
+
+    porcentajeAhorro:
+      savings.porcentaje,
+
+    movimientos:
+      expenses?.movimientos ?? 0,
+
+    totalCuentas:
+      accounts?.total_cuentas ?? 0,
+  };
+}
+
+/* =========================================================
+   ESTADÍSTICAS GENERALES
+   ========================================================= */
+
+export async function getReportStatistics(
+  usuarioId: number,
+  fechaInicio?: string,
+  fechaFin?: string
+) {
+  const db = await getDatabase();
+
+  const filter =
+    buildExpenseDateFilter(
+      'gastos',
+      fechaInicio,
+      fechaFin
+    );
+
+  const general =
+    await db.getFirstAsync<{
+      total_gastos: number;
+      gasto_promedio: number;
+      gasto_mayor: number;
+      movimientos: number;
+    }>(
+      `
+      SELECT
+        COALESCE(
+          SUM(gastos.monto),
+          0
+        ) AS total_gastos,
+
+        COALESCE(
+          AVG(gastos.monto),
+          0
+        ) AS gasto_promedio,
+
+        COALESCE(
+          MAX(gastos.monto),
+          0
+        ) AS gasto_mayor,
+
+        COUNT(gastos.id)
+          AS movimientos
+
+      FROM gastos
+
+      WHERE gastos.usuario_id = ?
+
+      ${filter.sql}
+      `,
+      usuarioId,
+      ...filter.params
+    );
+
+  const categoryFilter =
+    buildExpenseDateFilter(
+      'g',
+      fechaInicio,
+      fechaFin
+    );
+
+  const topCategory =
+    await db.getFirstAsync<{
+      categoria: string;
+      color: string | null;
+      total: number;
+      movimientos: number;
+    }>(
+      `
+      SELECT
+        COALESCE(
+          c.nombre,
+          'Sin categoría'
+        ) AS categoria,
+
+        c.color AS color,
+
+        COALESCE(
+          SUM(g.monto),
+          0
+        ) AS total,
+
+        COUNT(g.id)
+          AS movimientos
+
+      FROM gastos g
+
+      LEFT JOIN categorias c
+        ON g.categoria_id = c.id
+
+      WHERE g.usuario_id = ?
+
+      ${categoryFilter.sql}
+
+      GROUP BY
+        g.categoria_id,
+        c.nombre,
+        c.color
+
+      ORDER BY
+        total DESC
+
+      LIMIT 1
+      `,
+      usuarioId,
+      ...categoryFilter.params
+    );
+
+  const accountFilter =
+    buildExpenseDateFilter(
+      'g',
+      fechaInicio,
+      fechaFin
+    );
+
+  const topAccount =
+    await db.getFirstAsync<{
+      cuenta: string;
+      tipo: string;
+      movimientos: number;
+      total: number;
+    }>(
+      `
+      SELECT
+        c.nombre AS cuenta,
+        c.tipo AS tipo,
+
+        COUNT(g.id)
+          AS movimientos,
+
+        COALESCE(
+          SUM(g.monto),
+          0
+        ) AS total
+
+      FROM gastos g
+
+      INNER JOIN cuentas c
+        ON g.cuenta_id = c.id
+
+      WHERE g.usuario_id = ?
+
+      ${accountFilter.sql}
+
+      GROUP BY
+        g.cuenta_id,
+        c.nombre,
+        c.tipo
+
+      ORDER BY
+        movimientos DESC,
+        total DESC
+
+      LIMIT 1
+      `,
+      usuarioId,
+      ...accountFilter.params
+    );
+
+  return {
+    totalGastos:
+      general?.total_gastos ?? 0,
+
+    gastoPromedio:
+      general?.gasto_promedio ?? 0,
+
+    gastoMayor:
+      general?.gasto_mayor ?? 0,
+
+    movimientos:
+      general?.movimientos ?? 0,
+
+    categoriaPrincipal:
+      topCategory?.categoria ??
+      'Sin datos',
+
+    categoriaPrincipalColor:
+      topCategory?.color ?? null,
+
+    categoriaPrincipalTotal:
+      topCategory?.total ?? 0,
+
+    cuentaMasUtilizada:
+      topAccount?.cuenta ??
+      'Sin datos',
+
+    cuentaMasUtilizadaTipo:
+      topAccount?.tipo ?? '',
+
+    cuentaMasUtilizadaMovimientos:
+      topAccount?.movimientos ?? 0,
+
+    cuentaMasUtilizadaTotal:
+      topAccount?.total ?? 0,
+  };
+}
+
+/* =========================================================
+   GASTOS POR CATEGORÍA
+   ========================================================= */
+
+export async function getExpensesByCategory(
+  usuarioId: number,
+  fechaInicio?: string,
+  fechaFin?: string
+) {
+  const db = await getDatabase();
+
+  const filter =
+    buildExpenseDateFilter(
+      'g',
+      fechaInicio,
+      fechaFin
+    );
+
+  const rows =
+    await db.getAllAsync<{
+      categoria_id: number | null;
+      categoria: string;
+      color: string | null;
+      total: number;
+      movimientos: number;
+    }>(
+      `
+      SELECT
+        c.id AS categoria_id,
+
+        COALESCE(
+          c.nombre,
+          'Sin categoría'
+        ) AS categoria,
+
+        c.color AS color,
+
+        COALESCE(
+          SUM(g.monto),
+          0
+        ) AS total,
+
+        COUNT(g.id)
+          AS movimientos
+
+      FROM gastos g
+
+      LEFT JOIN categorias c
+        ON g.categoria_id = c.id
+
+      WHERE g.usuario_id = ?
+
+      ${filter.sql}
+
+      GROUP BY
+        g.categoria_id,
+        c.id,
+        c.nombre,
+        c.color
+
+      ORDER BY
+        total DESC
+      `,
+      usuarioId,
+      ...filter.params
+    );
+
+  const totalGeneral =
+    rows.reduce(
+      (sum, item) =>
+        sum + item.total,
+      0
+    );
+
+  return rows.map(
+    (item) => ({
+      ...item,
+
+      porcentaje:
+        totalGeneral > 0
+          ? (
+              item.total /
+              totalGeneral
+            ) * 100
+          : 0,
+    })
+  );
+}
+
+/* =========================================================
+   GASTOS POR MES
+   ========================================================= */
+
+export async function getExpensesByMonth(
+  usuarioId: number,
+  fechaInicio?: string,
+  fechaFin?: string
+) {
+  const db = await getDatabase();
+
+  const filter =
+    buildExpenseDateFilter(
+      'gastos',
+      fechaInicio,
+      fechaFin
+    );
+
+  return await db.getAllAsync<{
+    mes: string;
+    total: number;
+    movimientos: number;
+  }>(
+    `
+    SELECT
+      SUBSTR(
+        gastos.fecha,
+        1,
+        7
+      ) AS mes,
+
+      COALESCE(
+        SUM(gastos.monto),
+        0
+      ) AS total,
+
+      COUNT(gastos.id)
+        AS movimientos
+
+    FROM gastos
+
+    WHERE gastos.usuario_id = ?
+
+    ${filter.sql}
+
+    GROUP BY
+      SUBSTR(
+        gastos.fecha,
+        1,
+        7
+      )
+
+    ORDER BY
+      mes ASC
+    `,
+    usuarioId,
+    ...filter.params
+  );
+}
+
+/* =========================================================
+   USO DE CUENTAS
+   ========================================================= */
+
+export async function getAccountUsageReport(
+  usuarioId: number,
+  fechaInicio?: string,
+  fechaFin?: string
+) {
+  const db = await getDatabase();
+
+  const filter =
+    buildExpenseDateFilter(
+      'g',
+      fechaInicio,
+      fechaFin
+    );
+
+  return await db.getAllAsync<{
+    cuenta_id: number;
+    cuenta: string;
+    tipo: string;
+    color: string | null;
+    movimientos: number;
+    total_gastado: number;
+  }>(
+    `
+    SELECT
+      c.id AS cuenta_id,
+      c.nombre AS cuenta,
+      c.tipo AS tipo,
+      c.color AS color,
+
+      COUNT(g.id)
+        AS movimientos,
+
+      COALESCE(
+        SUM(g.monto),
+        0
+      ) AS total_gastado
+
+    FROM cuentas c
+
+    LEFT JOIN gastos g
+      ON g.cuenta_id = c.id
+      AND g.usuario_id = ?
+
+      ${
+        fechaInicio
+          ? `AND g.fecha >= ?`
+          : ''
+      }
+
+      ${
+        fechaFin
+          ? `AND g.fecha <= ?`
+          : ''
+      }
+
+    WHERE c.usuario_id = ?
+
+    GROUP BY
+      c.id,
+      c.nombre,
+      c.tipo,
+      c.color
+
+    ORDER BY
+      movimientos DESC,
+      total_gastado DESC
+    `,
+    usuarioId,
+    ...(fechaInicio
+      ? [fechaInicio]
+      : []),
+    ...(fechaFin
+      ? [fechaFin]
+      : []),
+    usuarioId
+  );
+}
+
+/* =========================================================
+   HISTORIAL PARA REPORTES
+   ========================================================= */
+
+export async function getReportHistory(
+  usuarioId: number,
+  fechaInicio?: string,
+  fechaFin?: string
+) {
+  const db = await getDatabase();
+
+  const filter =
+    buildExpenseDateFilter(
+      'g',
+      fechaInicio,
+      fechaFin
+    );
+
+  return await db.getAllAsync<{
+    id: number;
+    monto: number;
+    fecha: string;
+    nota: string | null;
+
+    categoria_id: number | null;
+    categoria: string;
+    categoria_color: string | null;
+
+    cuenta_id: number;
+    cuenta: string;
+    tipo_cuenta: string;
+  }>(
+    `
+    SELECT
+      g.id,
+      g.monto,
+      g.fecha,
+      g.nota,
+
+      c.id AS categoria_id,
+
+      COALESCE(
+        c.nombre,
+        'Sin categoría'
+      ) AS categoria,
+
+      c.color
+        AS categoria_color,
+
+      a.id AS cuenta_id,
+      a.nombre AS cuenta,
+      a.tipo AS tipo_cuenta
+
+    FROM gastos g
+
+    INNER JOIN cuentas a
+      ON g.cuenta_id = a.id
+
+    LEFT JOIN categorias c
+      ON g.categoria_id = c.id
+
+    WHERE g.usuario_id = ?
+
+    ${filter.sql}
+
+    ORDER BY
+      g.fecha DESC,
+      g.id DESC
+    `,
+    usuarioId,
+    ...filter.params
+  );
+}
+
+/* =========================================================
+   RESUMEN DE CUENTAS PARA EL REPORTE
+   ========================================================= */
+
+export async function getAccountsReport(
+  usuarioId: number
+) {
+  const db = await getDatabase();
+
+  return await db.getAllAsync<{
+    id: number;
+    nombre: string;
+    tipo: string;
+    saldo_inicial: number;
+    saldo_actual: number;
+    color: string | null;
+  }>(
+    `
+    SELECT
+      id,
+      nombre,
+      tipo,
+      saldo_inicial,
+      saldo_actual,
+      color
+
+    FROM cuentas
+
+    WHERE usuario_id = ?
+
+    ORDER BY
+      saldo_actual DESC,
+      nombre ASC
+    `,
+    usuarioId
+  );
+}
+
+/* =========================================================
+   RESUMEN COMPLETO DE METAS PARA EL REPORTE
+   ========================================================= */
+
+export async function getGoalsReport(
+  usuarioId: number
+) {
+  const db = await getDatabase();
+
+  return await db.getAllAsync<{
+    id: number;
+    nombre: string;
+    monto_objetivo: number;
+    monto_acumulado: number;
+    porcentaje: number;
+    faltante: number;
+  }>(
+    `
+    SELECT
+      id,
+      nombre,
+      monto_objetivo,
+      monto_acumulado,
+
+      CASE
+        WHEN monto_objetivo > 0
+        THEN
+          (
+            monto_acumulado /
+            monto_objetivo
+          ) * 100
+
+        ELSE 0
+      END AS porcentaje,
+
+      CASE
+        WHEN
+          monto_objetivo -
+          monto_acumulado > 0
+
+        THEN
+          monto_objetivo -
+          monto_acumulado
+
+        ELSE 0
+      END AS faltante
+
+    FROM metas
+
+    WHERE usuario_id = ?
+
+    ORDER BY
+      porcentaje DESC,
+      nombre ASC
+    `,
+    usuarioId
+  );
 }

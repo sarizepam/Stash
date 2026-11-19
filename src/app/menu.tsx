@@ -26,6 +26,10 @@ import {
   getSessionUserId,
 } from '../services/session';
 
+import {
+  useTheme,
+} from '../theme/ThemeContext';
+
 type User = {
   id: number;
   nombre: string;
@@ -35,6 +39,10 @@ type User = {
 
 export default function MenuScreen() {
   const router = useRouter();
+
+  const {
+    theme,
+  } = useTheme();
 
   const [user, setUser] =
     useState<User | null>(null);
@@ -89,6 +97,7 @@ export default function MenuScreen() {
       | '/dashboard'
       | '/accounts'
       | '/history'
+      | '/budgets'
       | '/goals'
       | '/reports'
       | '/settings'
@@ -99,23 +108,48 @@ export default function MenuScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.menuPanel}>
+      <View
+        style={[
+          styles.menuPanel,
+          {
+            backgroundColor:
+              theme.card,
+          },
+        ]}
+      >
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={
             styles.menuContent
           }
         >
+          {/* PERFIL */}
+
           <Pressable
-            style={
-              styles.profileHeader
-            }
+            style={[
+              styles.profileHeader,
+
+              {
+                backgroundColor:
+                  theme.pastel,
+              },
+            ]}
             onPress={() =>
               goTo('/profile')
             }
           >
             <View
-              style={styles.avatar}
+              style={[
+                styles.avatar,
+
+                {
+                  backgroundColor:
+                    theme.soft,
+
+                  borderColor:
+                    theme.primary,
+                },
+              ]}
             >
               {user?.foto_perfil ? (
                 <Image
@@ -129,9 +163,14 @@ export default function MenuScreen() {
                 />
               ) : (
                 <Text
-                  style={
-                    styles.avatarText
-                  }
+                  style={[
+                    styles.avatarText,
+
+                    {
+                      color:
+                        theme.primary,
+                    },
+                  ]}
                 >
                   {user?.nombre
                     ? user.nombre
@@ -148,16 +187,28 @@ export default function MenuScreen() {
               }
             >
               <Text
-                style={styles.userName}
+                style={[
+                  styles.userName,
+
+                  {
+                    color:
+                      theme.text,
+                  },
+                ]}
               >
                 {user?.nombre ??
                   'Usuario'}
               </Text>
 
               <Text
-                style={
-                  styles.viewProfile
-                }
+                style={[
+                  styles.viewProfile,
+
+                  {
+                    color:
+                      theme.text,
+                  },
+                ]}
               >
                 ver perfil ›
               </Text>
@@ -165,13 +216,23 @@ export default function MenuScreen() {
           </Pressable>
 
           <View
-            style={styles.topDivider}
+            style={[
+              styles.topDivider,
+
+              {
+                backgroundColor:
+                  theme.background,
+              },
+            ]}
           />
+
+          {/* NAVEGACIÓN */}
 
           <MenuItem
             icon="⌂"
             label="Resumen"
             active
+            theme={theme}
             onPress={() =>
               goTo('/dashboard')
             }
@@ -180,6 +241,7 @@ export default function MenuScreen() {
           <MenuItem
             icon="▣"
             label="Cuentas"
+            theme={theme}
             onPress={() =>
               goTo('/accounts')
             }
@@ -188,14 +250,25 @@ export default function MenuScreen() {
           <MenuItem
             icon="▤"
             label="Gastos"
+            theme={theme}
             onPress={() =>
               goTo('/history')
             }
           />
 
           <MenuItem
+            icon="$"
+            label="Presupuestos"
+            theme={theme}
+            onPress={() =>
+              goTo('/budgets')
+            }
+          />
+
+          <MenuItem
             icon="⚑"
             label="Metas"
+            theme={theme}
             onPress={() =>
               goTo('/goals')
             }
@@ -204,18 +277,27 @@ export default function MenuScreen() {
           <MenuItem
             icon="▥"
             label="Reportes"
+            theme={theme}
             onPress={() =>
               goTo('/reports')
             }
           />
 
           <View
-            style={styles.divider}
+            style={[
+              styles.divider,
+
+              {
+                backgroundColor:
+                  theme.border,
+              },
+            ]}
           />
 
           <MenuItem
             icon="⚙"
             label="Ajustes"
+            theme={theme}
             onPress={() =>
               goTo('/settings')
             }
@@ -224,6 +306,7 @@ export default function MenuScreen() {
           <MenuItem
             icon="↪"
             label="Cerrar sesión"
+            theme={theme}
             onPress={
               handleLogout
             }
@@ -241,29 +324,52 @@ export default function MenuScreen() {
   );
 }
 
+/* =========================================================
+   ITEM DEL MENÚ
+   ========================================================= */
+
 function MenuItem({
   icon,
   label,
   active = false,
   onPress,
+  theme,
 }: {
   icon: string;
   label: string;
   active?: boolean;
   onPress: () => void;
+
+  theme: {
+    primary: string;
+    pastel: string;
+    soft: string;
+    text: string;
+    mutedText: string;
+  };
 }) {
   return (
     <Pressable
       style={[
         styles.menuItem,
 
-        active &&
-          styles.activeMenuItem,
+        active && {
+          backgroundColor:
+            theme.pastel,
+        },
       ]}
       onPress={onPress}
     >
       <Text
-        style={styles.menuIcon}
+        style={[
+          styles.menuIcon,
+
+          {
+            color: active
+              ? theme.primary
+              : theme.text,
+          },
+        ]}
       >
         {icon}
       </Text>
@@ -271,6 +377,12 @@ function MenuItem({
       <Text
         style={[
           styles.menuLabel,
+
+          {
+            color: active
+              ? theme.primary
+              : theme.text,
+          },
 
           active &&
             styles.activeMenuLabel,
@@ -282,11 +394,17 @@ function MenuItem({
   );
 }
 
+/* =========================================================
+   ESTILOS
+   ========================================================= */
+
 const styles =
   StyleSheet.create({
     container: {
       flex: 1,
+
       flexDirection: 'row',
+
       backgroundColor:
         'rgba(0, 0, 0, 0.18)',
     },
@@ -296,9 +414,6 @@ const styles =
       maxWidth: 330,
       height: '100%',
 
-      backgroundColor:
-        '#FFFFFF',
-
       shadowColor: '#000000',
 
       shadowOffset: {
@@ -307,6 +422,7 @@ const styles =
       },
 
       shadowOpacity: 0.15,
+
       shadowRadius: 10,
 
       elevation: 10,
@@ -314,37 +430,37 @@ const styles =
 
     overlay: {
       flex: 1,
+
       backgroundColor:
         'transparent',
     },
 
     menuContent: {
       flexGrow: 1,
+
       paddingBottom: 35,
     },
 
     profileHeader: {
-      backgroundColor:
-        '#F8C8DB',
-
       paddingTop: 65,
+
       paddingBottom: 28,
+
       paddingHorizontal: 24,
 
       flexDirection: 'row',
+
       alignItems: 'center',
     },
 
     avatar: {
       width: 66,
+
       height: 66,
+
       borderRadius: 33,
 
       borderWidth: 1.5,
-      borderColor: '#222222',
-
-      backgroundColor:
-        '#FAD9E6',
 
       justifyContent:
         'center',
@@ -359,13 +475,16 @@ const styles =
 
     avatarImage: {
       width: 66,
+
       height: 66,
+
       borderRadius: 33,
     },
 
     avatarText: {
       fontSize: 21,
-      fontWeight: '500',
+
+      fontWeight: '600',
     },
 
     profileInfo: {
@@ -374,20 +493,18 @@ const styles =
 
     userName: {
       fontSize: 19,
+
       fontWeight: '500',
     },
 
     viewProfile: {
       fontSize: 14,
+
       marginTop: 5,
-      color: '#333333',
     },
 
     topDivider: {
       height: 8,
-
-      backgroundColor:
-        '#F5F5F5',
 
       marginBottom: 8,
     },
@@ -396,25 +513,20 @@ const styles =
       height: 58,
 
       flexDirection: 'row',
+
       alignItems: 'center',
 
       paddingHorizontal: 24,
     },
 
-    activeMenuItem: {
-      backgroundColor:
-        '#F8C8DB',
-    },
-
     menuIcon: {
       width: 44,
+
       fontSize: 23,
-      color: '#222222',
     },
 
     menuLabel: {
       fontSize: 17,
-      color: '#222222',
     },
 
     activeMenuLabel: {
@@ -424,10 +536,8 @@ const styles =
     divider: {
       height: 1,
 
-      backgroundColor:
-        '#CCCCCC',
-
       marginHorizontal: 22,
+
       marginVertical: 15,
     },
   });

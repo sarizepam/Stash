@@ -1,0 +1,155 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,mexico]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=2.5cm,bottom=2.5cm,left=3cm,right=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{array,tabularx,booktabs}
+\usepackage{ragged2e}
+\usepackage{float}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\setlength{\parindent}{1.2cm}
+\setlength{\parskip}{0.25em}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{STASH --- Proyecto integrador}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+\setcounter{section}{1}
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.0cm}
+{\Large\bfseries UNIVERSIDAD VERACRUZANA\par}
+\vspace{0.5cm}
+{\large Ingeniería en Tecnologías Computacionales\par}
+\vspace{2.0cm}
+{\Large\bfseries STASH: Aplicación móvil multiplataforma para la gestión de finanzas personales\par}
+\vspace{1.0cm}
+{\Large Capítulo 2. Fundamentación y antecedentes del proyecto\par}
+\vspace{1.3cm}
+{\large\bfseries Experiencia educativa:\par}
+{\large Proyecto Integrador de Tecnologías Computacionales\par}
+\vspace{0.7cm}
+{\large\bfseries Docente:\par}
+{\large Luis Fernando Olmedo García\par}
+\vspace{0.8cm}
+{\large\bfseries Integrantes:\par}
+Sarah Gabriela Hernández Castillo\par
+Annie Lucía Carruyo Fernández\par
+Ximena Ramírez Salinas\par
+Angel Gabriel Flores Gonzalez\par
+\vfill
+{\large Noviembre de 2026\par}
+\end{titlepage}
+
+\section{Fundamentación y antecedentes del proyecto}
+
+\subsection{Antecedentes del proyecto}
+
+Llevar un control de los gastos no siempre es sencillo, sobre todo cuando se utilizan diferentes cuentas o se hacen compras pequeñas que después resultan difíciles de recordar. Una forma de organizar esta información es registrar los movimientos, separarlos por categorías y revisar cuánto dinero queda disponible. Actualmente existen aplicaciones que facilitan estas tareas y que nos sirven como referencia para el desarrollo de STASH.
+
+Una de ellas es \textit{Wallet}, desarrollada por BudgetBakers. Esta aplicación reúne el registro de movimientos, los presupuestos, las metas financieras y los reportes en un mismo lugar. También permite introducir gastos manualmente o conectar determinadas cuentas bancarias para consultar movimientos automáticamente \cite{wallet}. Nos pareció importante tomarla como antecedente porque demuestra la utilidad de tener una vista general de las finanzas sin consultar cada cuenta por separado.
+
+Otra opción es \textit{Money Manager}, de Realbyte. Su propuesta se centra en organizar ingresos, gastos y activos mediante registros que se pueden revisar por día, semana o mes. Incluye presupuestos por categoría, filtros, calendarios y gráficas que permiten identificar en qué se gasta más dinero \cite{money}. Para STASH resulta útil observar la manera en que esta aplicación ordena los movimientos y presenta los resultados de forma visual.
+
+Por último, revisamos \textit{Cashew}, un proyecto de código abierto publicado por stackiid en GitHub. Se trata de un rastreador de gastos desarrollado con HTML, CSS y JavaScript. Permite agregar gastos, clasificarlos, fijar un presupuesto mensual y consultar gráficas. La información se guarda en el almacenamiento local del navegador, sin utilizar un servidor para los registros \cite{cashew}. Este caso es especialmente cercano a nuestra propuesta por el interés en conservar los datos localmente, aunque STASH se desarrolla como aplicación móvil y utiliza SQLite.
+
+Los tres antecedentes tienen en común que buscan facilitar el seguimiento del dinero. Sin embargo, también muestran distintas maneras de resolver el problema: integrar servicios bancarios, ofrecer muchas herramientas de análisis o mantener una solución más sencilla. De ellos retomamos principalmente la organización por categorías, los presupuestos y la consulta clara de la información financiera.
+
+\subsection{Análisis de soluciones existentes}
+
+Para conocer mejor las alternativas disponibles, comparamos las características publicadas de Wallet, Money Manager y Cashew con las funciones que buscamos incorporar en STASH. La tabla \ref{tab:comparacion} resume los aspectos más relacionados con nuestro proyecto.
+
+\begin{table}[H]
+\centering
+\caption{Comparación de soluciones para la gestión de finanzas personales}
+\label{tab:comparacion}
+\renewcommand{\arraystretch}{1.25}
+\scriptsize
+\begin{tabularx}{\textwidth}{>{\RaggedRight\arraybackslash}p{3.1cm}*{4}{>{\centering\arraybackslash}X}}
+\toprule
+\textbf{Característica} & \textbf{Wallet} & \textbf{Money Manager} & \textbf{Cashew} & \textbf{STASH} \\
+\midrule
+Registro manual de gastos & Sí & Sí & Sí & Implementado \\
+Presupuestos & Sí & Sí & Sí & Sí \\
+Metas de ahorro & Sí & No se confirmó & No se identificó & Sí \\
+Gráficas e informes & Sí & Sí & Sí & En desarrollo \\
+Conexión bancaria & Sí & No verificada & No & No contemplada \\
+Almacenamiento local como enfoque principal & No & No verificado & Sí, navegador & Sí, SQLite \\
+Plataforma & Móvil y web & Móvil & Web & Android/iOS (propuesta) \\
+\bottomrule
+\end{tabularx}
+\vspace{0.15cm}
+\begin{minipage}{\textwidth}
+\footnotesize\textit{Fuente: elaboración propia a partir de BudgetBakers \cite{wallet}, Realbyte \cite{money} y el repositorio de Cashew \cite{cashew}. El estado de STASH corresponde al desarrollo del equipo.}
+\end{minipage}
+\end{table}
+
+De las aplicaciones revisadas, Wallet destaca por combinar funciones de presupuesto y seguimiento con la conexión bancaria. Money Manager ofrece distintas formas de consultar el historial de operaciones, mientras que Cashew se enfoca en un registro de gastos que no requiere una base de datos remota. Ninguna de estas diferencias significa que una aplicación sea mejor en todos los casos; depende de lo que necesite cada usuario.
+
+En nuestro proyecto decidimos enfocarnos en las operaciones básicas que una persona necesita para registrar y revisar su dinero, sin integrar bancos. Esto también mantiene el alcance del desarrollo dentro de lo que podemos implementar y probar como equipo. Una limitación que reconocemos es que guardar la información solamente en el dispositivo no equivale a contar con un respaldo externo: si se pierde el equipo o se eliminan los datos de la aplicación, la información podría perderse si no existe un mecanismo de recuperación.
+
+\subsection{Fundamentos teóricos y conceptos relacionados}
+
+\textbf{Finanzas personales.} Se refieren a la manera en que una persona organiza y utiliza su dinero. En este proyecto nos interesa principalmente el control de los saldos, el registro de gastos y la planificación de cantidades destinadas a distintos objetivos.
+
+\textbf{Control de gastos.} Consiste en llevar un registro de las salidas de dinero para saber cuánto se ha gastado, cuándo y en qué. En STASH, un gasto se asocia con una cuenta y puede tener una categoría, una fecha y una nota. Al guardar el movimiento, se descuenta su importe del saldo de la cuenta correspondiente.
+
+\textbf{Presupuestos.} Son límites de gasto que se establecen para un periodo. Nos interesa utilizarlos por categoría, de manera que una persona pueda comparar lo que planeó gastar con sus gastos registrados. Esta función forma parte del desarrollo previsto de la aplicación.
+
+\textbf{Metas de ahorro.} Permiten fijar una cantidad de dinero como objetivo y registrar el avance hacia ella. En STASH ya se definió una estructura de datos para guardar el nombre de la meta, el monto objetivo y la cantidad acumulada; su funcionamiento completo continúa en desarrollo.
+
+\textbf{Aplicación móvil multiplataforma.} Es una aplicación que puede desarrollarse para más de un sistema operativo reutilizando gran parte del código. Para STASH elegimos este enfoque porque buscamos que funcione tanto en Android como en iOS, en lugar de desarrollar dos aplicaciones independientes \cite{rn}.
+
+\textbf{Base de datos relacional.} Permite guardar la información en tablas que se conectan entre sí. Nuestro proyecto utiliza tablas para usuarios, cuentas, categorías, gastos, presupuestos y metas. Con estas relaciones podemos asociar los movimientos a la cuenta y al usuario que corresponden.
+
+\textbf{Almacenamiento local.} Significa que los datos se conservan directamente en el dispositivo. STASH utiliza SQLite mediante la biblioteca \texttt{expo-sqlite}; su documentación señala que la información de la base de datos permanece disponible después de reiniciar la aplicación \cite{sqlite}. Esto permite trabajar sin conexión a Internet en las funciones que dependen de dicha base de datos, aunque no constituye por sí solo una solución de respaldo o cifrado.
+
+\subsection{Tecnologías y herramientas relacionadas}
+
+\textbf{React Native.} Es la tecnología principal con la que construimos la interfaz de STASH. Permite crear componentes visuales y desarrollar aplicaciones para Android e iOS utilizando React \cite{rn}. La usamos en pantallas como el inicio de sesión, el resumen, las cuentas y los gastos.
+
+\textbf{Expo.} Es el entorno de herramientas que utilizamos junto con React Native. Facilita ejecutar la aplicación durante el desarrollo y probar los cambios en un dispositivo o emulador \cite{expo}. También proporciona bibliotecas que podemos integrar según las necesidades del proyecto.
+
+\textbf{TypeScript.} Es el lenguaje empleado en gran parte del código de STASH. Extiende JavaScript con tipos, lo que facilita definir la información que reciben las funciones y detectar ciertos errores durante el desarrollo \cite{ts}.
+
+\textbf{SQLite y expo-sqlite.} SQLite es el motor de base de datos que elegimos para almacenar la información financiera de forma local. La biblioteca \texttt{expo-sqlite} permite trabajar con la base de datos desde nuestra aplicación. Actualmente la usamos para crear las tablas, consultar cuentas, registrar gastos y actualizar saldos \cite{sqlite}.
+
+\textbf{Git y GitHub.} Utilizamos Git para llevar el historial de cambios y GitHub para organizar el código del proyecto. Cada integrante trabaja en su repositorio y los cambios se integran al repositorio principal mediante solicitudes de incorporación (\textit{pull requests}). De esta manera podemos identificar qué se modificó y mantener un mejor control del trabajo en equipo.
+
+\subsection{Desarrollo de la propuesta}
+
+Después de revisar las aplicaciones anteriores, consideramos que STASH puede ser una alternativa para quienes desean registrar sus gastos de manera manual y consultar su información financiera sin depender de una conexión bancaria. No buscamos competir con todas las funciones de las plataformas comerciales, sino desarrollar una herramienta comprensible y centrada en las operaciones que definimos para el proyecto.
+
+Nuestra propuesta reúne la administración de cuentas, el registro de gastos y la organización por categorías. También contempla presupuestos, metas de ahorro y reportes para que el usuario pueda revisar su situación financiera desde distintas pantallas. El diseño busca mostrar primero la información más importante, como el dinero disponible, y permitir acceder a los detalles cuando sea necesario.
+
+Una decisión relevante fue utilizar SQLite para almacenar los datos en el dispositivo. Esto nos permite trabajar con una base relacional y conservar los registros entre sesiones sin implementar un servidor. Además, el proyecto ya incluye registro e inicio de sesión, persistencia de la sesión, creación y edición de cuentas, categorías personalizadas y registro de gastos que actualizan los saldos. Las demás funciones continúan en proceso de implementación e integración.
+
+Tomamos como referencia de Wallet la idea de concentrar distintas herramientas financieras; de Money Manager, la organización de los movimientos y su presentación visual; y de Cashew, el enfoque de registrar gastos sin una conexión permanente a un servicio remoto. A partir de ello, STASH combina esas ideas con la tecnología y el diseño que hemos elegido para nuestra aplicación.
+
+Consideramos pertinente desarrollar STASH porque nos permite atender una necesidad cotidiana y, al mismo tiempo, aplicar los conocimientos adquiridos durante la carrera. El proyecto involucra desarrollo móvil, diseño de interfaces, bases de datos, pruebas y trabajo colaborativo. Su alcance se mantiene enfocado en funciones que podemos justificar, implementar y evaluar dentro del curso.
+
+\subsection*{Referencias bibliográficas}
+\addcontentsline{toc}{subsection}{Referencias bibliográficas}
+\begin{thebibliography}{9}
+\bibitem{wallet} BudgetBakers, ``What is the Wallet app?,'' \textit{Wallet Help Center}. [En línea]. Disponible: \url{https://support.budgetbakers.com/hc/en-us/articles/12212428113810-What-is-the-Wallet-app}. [Consultado: 10-nov-2026].
+\bibitem{money} Realbyte, ``Money Manager Expense \& Budget: Features.'' [En línea]. Disponible: \url{https://realbyteapps.com/features}. [Consultado: 10-nov-2026].
+\bibitem{cashew} stackiid, ``Cashew: Personal expense tracker,'' \textit{GitHub}, 2026. [En línea]. Disponible: \url{https://github.com/stackiid/cashew}. [Consultado: 10-nov-2026].
+\bibitem{rn} Meta Platforms, ``React Native.'' [En línea]. Disponible: \url{https://reactnative.dev/}. [Consultado: 10-nov-2026].
+\bibitem{sqlite} Expo, ``Expo SQLite,'' \textit{Expo Documentation}. [En línea]. Disponible: \url{https://docs.expo.dev/versions/latest/sdk/sqlite/}. [Consultado: 10-nov-2026].
+\bibitem{expo} Expo, ``Start developing,'' \textit{Expo Documentation}. [En línea]. Disponible: \url{https://docs.expo.dev/get-started/start-developing/}. [Consultado: 10-nov-2026].
+\bibitem{ts} Microsoft, ``The TypeScript Handbook,'' \textit{TypeScript Documentation}. [En línea]. Disponible: \url{https://www.typescriptlang.org/docs/handbook/}. [Consultado: 10-nov-2026].
+\end{thebibliography}
+\end{document}

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+
 import {
   ActivityIndicator,
   StyleSheet,
@@ -10,6 +11,10 @@ import {
 import {
   initDatabase,
 } from '../database/database';
+
+import {
+  ThemeProvider,
+} from '../theme/ThemeContext';
 
 export default function RootLayout() {
   const [databaseReady, setDatabaseReady] =
@@ -48,6 +53,7 @@ export default function RootLayout() {
   }
 
   return (
+    <ThemeProvider>
     <Stack
       screenOptions={{
         headerShown: false,
@@ -70,6 +76,7 @@ export default function RootLayout() {
         }}
       />
     </Stack>
+    </ThemeProvider>
   );
 }
 

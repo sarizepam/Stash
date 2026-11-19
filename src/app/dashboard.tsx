@@ -29,6 +29,10 @@ import {
   getSessionUserId,
 } from '../services/session';
 
+import {
+  useTheme,
+} from '../theme/ThemeContext';
+
 type User = {
   id: number;
   nombre: string;
@@ -53,17 +57,25 @@ type SavingsProgress = {
 };
 
 export default function DashboardScreen() {
+  const {
+    theme,
+  } = useTheme();
+
   const [user, setUser] =
     useState<User | null>(null);
 
   const [accounts, setAccounts] =
     useState<Account[]>([]);
 
-  const [totalBalance, setTotalBalance] =
-    useState(0);
+  const [
+    totalBalance,
+    setTotalBalance,
+  ] = useState(0);
 
-  const [expenseCount, setExpenseCount] =
-    useState(0);
+  const [
+    expenseCount,
+    setExpenseCount,
+  ] = useState(0);
 
   const [savings, setSavings] =
     useState<SavingsProgress>({
@@ -143,15 +155,38 @@ export default function DashboardScreen() {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[
+        styles.container,
+
+        {
+          backgroundColor:
+            theme.card,
+        },
+      ]}
       contentContainerStyle={
         styles.content
       }
     >
+      {/* HEADER */}
+
       <View style={styles.header}>
-        <View style={styles.userSection}>
+        <View
+          style={
+            styles.userSection
+          }
+        >
           <Pressable
-            style={styles.avatar}
+            style={[
+              styles.avatar,
+
+              {
+                backgroundColor:
+                  theme.pastel,
+
+                borderColor:
+                  theme.primary,
+              },
+            ]}
             onPress={() =>
               router.push('/menu')
             }
@@ -159,7 +194,8 @@ export default function DashboardScreen() {
             {user?.foto_perfil ? (
               <Image
                 source={{
-                  uri: user.foto_perfil,
+                  uri:
+                    user.foto_perfil,
                 }}
                 style={
                   styles.avatarImage
@@ -167,9 +203,14 @@ export default function DashboardScreen() {
               />
             ) : (
               <Text
-                style={
-                  styles.avatarText
-                }
+                style={[
+                  styles.avatarText,
+
+                  {
+                    color:
+                      theme.primary,
+                  },
+                ]}
               >
                 {user?.nombre
                   ? user.nombre
@@ -181,7 +222,14 @@ export default function DashboardScreen() {
           </Pressable>
 
           <Text
-            style={styles.greeting}
+            style={[
+              styles.greeting,
+
+              {
+                color:
+                  theme.text,
+              },
+            ]}
           >
             {loading
               ? 'Cargando...'
@@ -192,29 +240,68 @@ export default function DashboardScreen() {
         </View>
 
         <Text
-          style={styles.notification}
+          style={[
+            styles.notification,
+
+            {
+              color:
+                theme.primary,
+            },
+          ]}
         >
           ♡
         </Text>
       </View>
 
+      {/* RESUMEN */}
+
       <Text
-        style={styles.sectionLabel}
+        style={[
+          styles.sectionLabel,
+
+          {
+            color:
+              theme.text,
+          },
+        ]}
       >
         Resumen
       </Text>
 
+      {/* DISPONIBLE */}
+
       <View
-        style={styles.availableCard}
+        style={[
+          styles.availableCard,
+
+          {
+            backgroundColor:
+              theme.soft,
+          },
+        ]}
       >
         <Text
-          style={styles.cardLabel}
+          style={[
+            styles.cardLabel,
+
+            {
+              color:
+                theme.text,
+            },
+          ]}
         >
           Disponible
         </Text>
 
         <Text
-          style={styles.cardValue}
+          style={[
+            styles.cardValue,
+
+            {
+              color:
+                theme.text,
+            },
+          ]}
         >
           $
           {totalBalance.toLocaleString(
@@ -227,14 +314,30 @@ export default function DashboardScreen() {
         </Text>
 
         <Text
-          style={styles.cardSubtext}
+          style={[
+            styles.cardSubtext,
+
+            {
+              color:
+                theme.mutedText,
+            },
+          ]}
         >
           Saldo total de tus cuentas
         </Text>
       </View>
 
+      {/* AHORRO */}
+
       <Pressable
-        style={styles.savingsCard}
+        style={[
+          styles.savingsCard,
+
+          {
+            backgroundColor:
+              theme.pastel,
+          },
+        ]}
         onPress={() =>
           router.push('/goals')
         }
@@ -243,20 +346,41 @@ export default function DashboardScreen() {
           style={styles.cardHeader}
         >
           <Text
-            style={styles.cardLabel}
+            style={[
+              styles.cardLabel,
+
+              {
+                color:
+                  theme.text,
+              },
+            ]}
           >
             Ahorro
           </Text>
 
           <Text
-            style={styles.cardArrow}
+            style={[
+              styles.cardArrow,
+
+              {
+                color:
+                  theme.primary,
+              },
+            ]}
           >
             ›
           </Text>
         </View>
 
         <Text
-          style={styles.cardValue}
+          style={[
+            styles.cardValue,
+
+            {
+              color:
+                theme.text,
+            },
+          ]}
         >
           {Math.round(
             savingsPercentage
@@ -267,7 +391,14 @@ export default function DashboardScreen() {
         {savings.objetivo > 0 ? (
           <>
             <Text
-              style={styles.cardSubtext}
+              style={[
+                styles.cardSubtext,
+
+                {
+                  color:
+                    theme.mutedText,
+                },
+              ]}
             >
               $
               {savings.acumulado.toLocaleString(
@@ -288,15 +419,25 @@ export default function DashboardScreen() {
             </Text>
 
             <View
-              style={
-                styles.progressBackground
-              }
+              style={[
+                styles.progressBackground,
+
+                {
+                  backgroundColor:
+                    theme.soft,
+                },
+              ]}
             >
               <View
                 style={[
                   styles.progressBar,
+
                   {
-                    width: `${savingsPercentage}%`,
+                    width:
+                      `${savingsPercentage}%`,
+
+                    backgroundColor:
+                      theme.primary,
                   },
                 ]}
               />
@@ -304,15 +445,32 @@ export default function DashboardScreen() {
           </>
         ) : (
           <Text
-            style={styles.cardSubtext}
+            style={[
+              styles.cardSubtext,
+
+              {
+                color:
+                  theme.mutedText,
+              },
+            ]}
           >
-            Aún no tienes metas de ahorro
+            Aún no tienes metas de
+            ahorro
           </Text>
         )}
       </Pressable>
 
+      {/* GASTOS */}
+
       <Pressable
-        style={styles.recentCard}
+        style={[
+          styles.recentCard,
+
+          {
+            backgroundColor:
+              theme.soft,
+          },
+        ]}
         onPress={() =>
           router.push('/history')
         }
@@ -321,20 +479,41 @@ export default function DashboardScreen() {
           style={styles.cardHeader}
         >
           <Text
-            style={styles.cardLabel}
+            style={[
+              styles.cardLabel,
+
+              {
+                color:
+                  theme.text,
+              },
+            ]}
           >
             Gastos
           </Text>
 
           <Text
-            style={styles.cardArrow}
+            style={[
+              styles.cardArrow,
+
+              {
+                color:
+                  theme.primary,
+              },
+            ]}
           >
             ›
           </Text>
         </View>
 
         <Text
-          style={styles.cardValue}
+          style={[
+            styles.cardValue,
+
+            {
+              color:
+                theme.text,
+            },
+          ]}
         >
           {expenseCount}{' '}
           {expenseCount === 1
@@ -343,11 +522,20 @@ export default function DashboardScreen() {
         </Text>
 
         <Text
-          style={styles.cardSubtext}
+          style={[
+            styles.cardSubtext,
+
+            {
+              color:
+                theme.mutedText,
+            },
+          ]}
         >
           Ver historial de movimientos
         </Text>
       </Pressable>
+
+      {/* CUENTAS */}
 
       <View
         style={
@@ -355,7 +543,14 @@ export default function DashboardScreen() {
         }
       >
         <Text
-          style={styles.accountsTitle}
+          style={[
+            styles.accountsTitle,
+
+            {
+              color:
+                theme.text,
+            },
+          ]}
         >
           Cuentas
         </Text>
@@ -366,7 +561,14 @@ export default function DashboardScreen() {
           }
         >
           <Text
-            style={styles.viewMore}
+            style={[
+              styles.viewMore,
+
+              {
+                color:
+                  theme.primary,
+              },
+            ]}
           >
             Ver todas
           </Text>
@@ -380,11 +582,17 @@ export default function DashboardScreen() {
           }
         >
           <Text
-            style={
-              styles.emptyAccountsText
-            }
+            style={[
+              styles.emptyAccountsText,
+
+              {
+                color:
+                  theme.mutedText,
+              },
+            ]}
           >
-            Aún no tienes cuentas registradas.
+            Aún no tienes cuentas
+            registradas.
           </Text>
 
           <Pressable
@@ -395,9 +603,14 @@ export default function DashboardScreen() {
             }
           >
             <Text
-              style={
-                styles.createAccountText
-              }
+              style={[
+                styles.createAccountText,
+
+                {
+                  color:
+                    theme.primary,
+                },
+              ]}
             >
               Agregar cuenta
             </Text>
@@ -410,12 +623,22 @@ export default function DashboardScreen() {
             <Account
               key={account.id}
               account={account}
+              theme={theme}
             />
           ))
       )}
 
+      {/* BOTÓN NUEVO GASTO */}
+
       <Pressable
-        style={styles.addButton}
+        style={[
+          styles.addButton,
+
+          {
+            backgroundColor:
+              theme.primary,
+          },
+        ]}
         onPress={() =>
           router.push(
             '/transaction'
@@ -423,7 +646,9 @@ export default function DashboardScreen() {
         }
       >
         <Text
-          style={styles.addButtonText}
+          style={
+            styles.addButtonText
+          }
         >
           +
         </Text>
@@ -432,14 +657,32 @@ export default function DashboardScreen() {
   );
 }
 
+/* =========================================================
+   CUENTA
+   ========================================================= */
+
 function Account({
   account,
+  theme,
 }: {
   account: Account;
+
+  theme: {
+    text: string;
+    border: string;
+    primary: string;
+  };
 }) {
   return (
     <Pressable
-      style={styles.accountRow}
+      style={[
+        styles.accountRow,
+
+        {
+          borderBottomColor:
+            theme.border,
+        },
+      ]}
       onPress={() =>
         router.push({
           pathname:
@@ -456,6 +699,7 @@ function Account({
       <View
         style={[
           styles.accountColor,
+
           {
             backgroundColor:
               account.color ||
@@ -465,25 +709,44 @@ function Account({
       />
 
       <Text
-        style={styles.accountName}
+        style={[
+          styles.accountName,
+
+          {
+            color:
+              theme.text,
+          },
+        ]}
       >
         {account.nombre}
         {' - '}
         {account.tipo}
       </Text>
 
-      <Text style={styles.arrow}>
+      <Text
+        style={[
+          styles.arrow,
+
+          {
+            color:
+              theme.primary,
+          },
+        ]}
+      >
         ›
       </Text>
     </Pressable>
   );
 }
 
+/* =========================================================
+   ESTILOS
+   ========================================================= */
+
 const styles =
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: '#FFFFFF',
     },
 
     content: {
@@ -494,41 +757,55 @@ const styles =
 
     header: {
       flexDirection: 'row',
+
       justifyContent:
         'space-between',
+
       alignItems: 'center',
+
       marginBottom: 28,
     },
 
     userSection: {
       flexDirection: 'row',
+
       alignItems: 'center',
     },
 
     avatar: {
       width: 45,
       height: 45,
-      backgroundColor: '#F8C8DB',
+
       borderRadius: 23,
-      justifyContent: 'center',
+
+      borderWidth: 1,
+
+      justifyContent:
+        'center',
+
       alignItems: 'center',
+
       marginRight: 12,
+
       overflow: 'hidden',
     },
 
     avatarImage: {
       width: 45,
       height: 45,
+
       borderRadius: 23,
     },
 
     avatarText: {
       fontSize: 16,
-      fontWeight: '500',
+
+      fontWeight: '600',
     },
 
     greeting: {
       fontSize: 24,
+
       fontWeight: '600',
     },
 
@@ -538,124 +815,141 @@ const styles =
 
     sectionLabel: {
       fontSize: 18,
+
       marginBottom: 12,
     },
 
     availableCard: {
-      backgroundColor: '#D9F1D8',
       borderRadius: 15,
+
       padding: 18,
+
       marginBottom: 12,
     },
 
     savingsCard: {
-      backgroundColor: '#F7C8DA',
       borderRadius: 15,
+
       padding: 18,
+
       marginBottom: 12,
     },
 
     recentCard: {
-      backgroundColor: '#E5D8F7',
       borderRadius: 15,
+
       padding: 18,
+
       marginBottom: 30,
     },
 
     cardHeader: {
       flexDirection: 'row',
+
       justifyContent:
         'space-between',
+
       alignItems: 'center',
     },
 
     cardLabel: {
       fontSize: 14,
-      color: '#333333',
     },
 
     cardArrow: {
       fontSize: 23,
-      color: '#555555',
     },
 
     cardValue: {
       fontSize: 24,
+
       fontWeight: '600',
+
       marginTop: 5,
     },
 
     cardSubtext: {
       fontSize: 12,
-      color: '#666666',
+
       marginTop: 6,
     },
 
     progressBackground: {
       width: '100%',
+
       height: 7,
-      backgroundColor:
-        'rgba(255,255,255,0.7)',
+
       borderRadius: 10,
+
       marginTop: 12,
+
       overflow: 'hidden',
     },
 
     progressBar: {
       height: '100%',
-      backgroundColor: '#E96A9D',
+
       borderRadius: 10,
     },
 
     accountsHeader: {
       flexDirection: 'row',
+
       justifyContent:
         'space-between',
+
       marginBottom: 8,
     },
 
     accountsTitle: {
       fontSize: 20,
+
       fontWeight: '600',
     },
 
     viewMore: {
-      color: '#E96A9D',
+      fontWeight: '500',
     },
 
     emptyAccounts: {
       paddingVertical: 30,
+
       alignItems: 'center',
     },
 
     emptyAccountsText: {
-      color: '#777777',
       fontSize: 15,
+
       marginBottom: 10,
     },
 
     createAccountText: {
-      color: '#E96A9D',
       fontWeight: '600',
     },
 
     accountRow: {
       flexDirection: 'row',
+
       alignItems: 'center',
+
       paddingVertical: 16,
+
       borderBottomWidth: 1,
-      borderBottomColor: '#EEEEEE',
     },
 
     accountColor: {
       width: 19,
+
       height: 19,
+
       borderRadius: 10,
+
       marginRight: 12,
     },
 
     accountName: {
       flex: 1,
+
       fontSize: 16,
     },
 
@@ -665,18 +959,26 @@ const styles =
 
     addButton: {
       width: 58,
+
       height: 58,
+
       borderRadius: 29,
-      backgroundColor: '#E96A9D',
+
       alignSelf: 'center',
+
       alignItems: 'center',
-      justifyContent: 'center',
+
+      justifyContent:
+        'center',
+
       marginTop: 35,
     },
 
     addButtonText: {
       color: '#FFFFFF',
+
       fontSize: 36,
+
       fontWeight: '300',
     },
   });
