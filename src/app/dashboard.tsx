@@ -27,6 +27,7 @@ import {
 
 import {
   getSessionUserId,
+  clearSession,
 } from '../services/session';
 
 import {
@@ -87,56 +88,87 @@ export default function DashboardScreen() {
   const [loading, setLoading] =
     useState(true);
 
-  async function loadDashboard() {
-    try {
-      setLoading(true);
+  
+async function loadDashboard() {
+  try {
+    setLoading(true);
 
-      const userId =
-        await getSessionUserId();
+    const userId =
+      await getSessionUserId();
 
-      if (!userId) {
-        router.replace('/');
-        return;
-      }
+    if (!userId) {
+      setUser(null);
+      setAccounts([]);
+      setTotalBalance(0);
+      setExpenseCount(0);
 
-      const [
-        userData,
-        accountsData,
-        balance,
-        expenses,
-        savingsData,
-      ] = await Promise.all([
-        getUserById(userId),
-        getAccounts(userId),
-        getTotalBalance(userId),
-        getExpenseCount(userId),
-        getSavingsProgress(userId),
-      ]);
+      setSavings({
+        acumulado: 0,
+        objetivo: 0,
+        porcentaje: 0,
+      });
 
-      setUser(
-        userData as User | null
-      );
-
-      setAccounts(
-        accountsData as Account[]
-      );
-
-      setTotalBalance(balance);
-
-      setExpenseCount(expenses);
-
-      setSavings(
-        savingsData as SavingsProgress
-      );
-    } catch (error) {
-      console.error(
-        'Error al cargar Dashboard:',
-        error
-      );
-    } finally {
-      setLoading(false);
+      router.replace('/');
+      return;
     }
+
+    const userData =
+      await getUserById(userId) as User | null;
+
+    if (!userData) {
+      await clearSession();
+
+      setUser(null);
+      setAccounts([]);
+      setTotalBalance(0);
+      setExpenseCount(0);
+
+      setSavings({
+        acumulado: 0,
+        objetivo: 0,
+        porcentaje: 0,
+      });
+
+      router.replace('/');
+      return;
+    }
+
+    const [
+      accountsData,
+      balance,
+      expenses,
+      savingsData,
+    ] = await Promise.all([
+      getAccounts(userId),
+      getTotalBalance(userId),
+      getExpenseCount(userId),
+      getSavingsProgress(userId),
+    ]);
+
+    setUser(userData);
+
+    setAccounts(
+      accountsData as Account[]
+    );
+
+    setTotalBalance(balance);
+
+    setExpenseCount(expenses);
+
+    setSavings(
+      savingsData as SavingsProgress
+    );
+
+  } catch (error) {
+    console.error(
+      'Error al cargar Dashboard:',
+      error
+    );
+  } finally {
+    setLoading(false);
   }
+}
+
 
   useFocusEffect(
     useCallback(() => {
