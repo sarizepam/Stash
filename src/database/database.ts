@@ -2,6 +2,30 @@ import * as SQLite from 'expo-sqlite';
 
 const DATABASE_NAME = 'stash.db';
 
+// Las fechas de movimientos representan días del calendario local.
+export function getLocalDateString(date = new Date()): string {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function isValidExpenseDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value &&
+    Number(value.slice(0, 4)) > 0;
+}
+
+function validateBudgetPeriod(period: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period) ||
+      Number(period.slice(0, 4)) === 0) {
+    throw new Error('El periodo debe tener formato AAAA-MM.');
+  }
+}
+
+
 async function getDatabase() {
   return await SQLite.openDatabaseAsync(
     DATABASE_NAME
@@ -620,10 +644,15 @@ export async function createExpense(
 ) {
   const db = await getDatabase();
 
-  if (monto <= 0) {
+  if (!Number.isFinite(monto) || monto <= 0) {
     throw new Error(
       'El monto del gasto debe ser mayor que cero.'
     );
+  }
+
+  fecha = fecha.trim();
+  if (!isValidExpenseDate(fecha)) {
+    throw new Error('Ingresa una fecha válida en formato AAAA-MM-DD.');
   }
 
   await db.withTransactionAsync(
@@ -647,6 +676,15 @@ export async function createExpense(
         throw new Error(
           'La cuenta seleccionada no existe.'
         );
+      }
+
+      if (categoriaId !== null) {
+        const category = await db.getFirstAsync<{ id: number }>(
+          'SELECT id FROM categorias WHERE id = ? AND usuario_id = ?',
+          categoriaId,
+          usuarioId
+        );
+        if (!category) throw new Error('La categoría seleccionada no existe.');
       }
 
       await db.runAsync(
@@ -836,10 +874,15 @@ export async function updateExpense(
 ) {
   const db = await getDatabase();
 
-  if (nuevoMonto <= 0) {
+  if (!Number.isFinite(nuevoMonto) || nuevoMonto <= 0) {
     throw new Error(
       'El monto del gasto debe ser mayor que cero.'
     );
+  }
+
+  nuevaFecha = nuevaFecha.trim();
+  if (!isValidExpenseDate(nuevaFecha)) {
+    throw new Error('Ingresa una fecha válida en formato AAAA-MM-DD.');
   }
 
   await db.withTransactionAsync(
@@ -1060,9 +1103,10 @@ export async function createBudget(
   montoLimite: number,
   periodo: string
 ) {
+  validateBudgetPeriod(periodo);
   const db = await getDatabase();
 
-  if (montoLimite <= 0) {
+  if (!Number.isFinite(montoLimite) || montoLimite <= 0) {
     throw new Error(
       'El límite del presupuesto debe ser mayor que cero.'
     );
@@ -1343,9 +1387,10 @@ export async function updateBudget(
   montoLimite: number,
   periodo: string
 ) {
+  validateBudgetPeriod(periodo);
   const db = await getDatabase();
 
-  if (montoLimite <= 0) {
+  if (!Number.isFinite(montoLimite) || montoLimite <= 0) {
     throw new Error(
       'El límite del presupuesto debe ser mayor que cero.'
     );

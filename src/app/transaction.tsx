@@ -13,6 +13,8 @@ import {
 
 import {
   createExpense,
+  getLocalDateString,
+  isValidExpenseDate,
   getAccounts,
   getCategories,
 } from '../database/database';
@@ -48,7 +50,7 @@ export default function TransactionScreen() {
     useState<number | null>(null);
 
   const [date, setDate] = useState(
-    new Date().toISOString().split('T')[0]
+    getLocalDateString()
   );
 
   const [note, setNote] = useState('');
@@ -134,7 +136,7 @@ export default function TransactionScreen() {
 
     if (
       amount.trim() === '' ||
-      Number.isNaN(parsedAmount) ||
+      !Number.isFinite(parsedAmount) ||
       parsedAmount <= 0
     ) {
       Alert.alert(
@@ -142,6 +144,11 @@ export default function TransactionScreen() {
         'Ingresa un monto mayor que cero.'
       );
 
+      return;
+    }
+
+    if (!isValidExpenseDate(date.trim())) {
+      Alert.alert('Fecha inválida', 'Ingresa una fecha válida en formato AAAA-MM-DD.');
       return;
     }
 
@@ -179,7 +186,7 @@ export default function TransactionScreen() {
         selectedAccountId,
         selectedCategoryId,
         parsedAmount,
-        date,
+        date.trim(),
         note
       );
 
