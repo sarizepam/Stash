@@ -1,44 +1,53 @@
 {
   "expo": {
-    "name": "temp-stash",
+    "name": "STASH",
     "slug": "temp-stash",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/stash-icon.png",
     "scheme": "tempstash",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/stash-icon.png"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/stash-adaptive-icon.png",
+        "monochromeImage": "./assets/images/stash-notification.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.charmmykitty.stash"
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/stash-icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/stash-splash.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
         }
       ],
       "expo-sqlite",
       "expo-secure-store",
       "expo-sharing",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/stash-notification.png",
+          "color": "#E96A9D",
+          "defaultChannel": "stash-reminders"
+        }
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,
