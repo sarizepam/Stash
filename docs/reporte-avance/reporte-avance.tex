@@ -1,0 +1,158 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{titlesec}
+
+\geometry{
+    top=2cm,
+    bottom=2cm,
+    left=2.2cm,
+    right=2.2cm
+}
+
+\setlength{\parindent}{0pt}
+\setlist[itemize]{noitemsep, topsep=3pt}
+
+\titleformat{\section}
+{\normalfont\large\bfseries}
+{}{0pt}{}
+
+\begin{document}
+
+% =========================================================
+% PORTADA
+% =========================================================
+
+\begin{titlepage}
+
+    \begin{center}
+
+        \vspace*{1.5cm}
+
+        {\Large \textbf{UNIVERSIDAD VERACRUZANA}}
+
+        \vspace{0.6cm}
+
+        {\large Proyecto Integrador de Tecnologías Computacionales}
+
+        \vfill
+
+        {\LARGE \textbf{STASH}}
+
+        \vspace{0.4cm}
+
+        {\Large
+        Aplicación móvil multiplataforma para la gestión de finanzas personales}
+
+        \vspace{1cm}
+
+        {\Large \textbf{Reporte de avance}}
+
+        \vfill
+
+        \textbf{Integrantes del equipo}
+
+        \vspace{0.4cm}
+
+        Sarah Gabriela Hernández Castillo\\
+        Annie Lucía Carruyo Fernández\\
+        Ximena Ramírez Salinas\\
+        Angel Gabriel Flores Gonzalez
+
+        \vfill
+
+        \textbf{Docente}
+
+        \vspace{0.3cm}
+
+        Luis Fernando Olmedo García
+
+        \vfill
+
+        Universidad Veracruzana\\
+        2026
+
+        \vspace{1cm}
+
+    \end{center}
+
+\end{titlepage}
+
+% =========================================================
+% REPORTE DE AVANCE
+% =========================================================
+
+\begin{center}
+    {\Large \textbf{Reporte de avance del proyecto STASH}}\\[0.3cm]
+
+    \textbf{Aplicación móvil multiplataforma para la gestión de finanzas personales}
+\end{center}
+
+\vspace{0.3cm}
+
+\section{Avance general}
+
+Durante esta etapa continuamos con el desarrollo de STASH, una aplicación móvil multiplataforma enfocada en la administración de finanzas personales. El proyecto se está desarrollando con React Native, Expo y TypeScript, utilizando Expo Router para la navegación entre las diferentes pantallas.
+
+El objetivo principal de este avance fue pasar de una aplicación que inicialmente se encontraba enfocada principalmente en la interfaz a una aplicación que ya permite almacenar, consultar y modificar información real del usuario. Para esto se implementó una base de datos local mediante SQLite y se desarrollaron diferentes funciones relacionadas con cuentas, gastos, categorías, metas de ahorro y el perfil del usuario.
+
+Actualmente la aplicación ya cuenta con registro e inicio de sesión. También se implementó la persistencia de sesión, por lo que, si el usuario cierra y vuelve a abrir la aplicación, puede continuar con su sesión iniciada sin tener que ingresar nuevamente sus datos.
+
+\section{Base de datos}
+
+La aplicación utiliza una base de datos local llamada \texttt{stash.db}. Para su funcionamiento se habilitaron las llaves foráneas y el modo WAL, con el objetivo de manejar correctamente las relaciones entre las tablas y las operaciones realizadas sobre los datos.
+
+Actualmente la base de datos está formada por las siguientes tablas:
+
+\begin{itemize}
+
+    \item \textbf{usuarios:} almacena el nombre, correo electrónico, contraseña y fotografía de perfil.
+
+    \item \textbf{cuentas:} almacena las cuentas financieras del usuario, incluyendo nombre, tipo, saldo inicial, saldo actual y color.
+
+    \item \textbf{categorias:} permite organizar los gastos por diferentes tipos.
+
+    \item \textbf{gastos:} registra el monto, fecha, cuenta utilizada, categoría y una nota opcional.
+
+    \item \textbf{presupuestos:} está preparada para almacenar límites de gasto relacionados con una categoría y un periodo.
+
+    \item \textbf{metas:} almacena los objetivos de ahorro del usuario, así como el dinero acumulado en cada meta.
+
+\end{itemize}
+
+También se agregó una migración para incorporar la fotografía de perfil a usuarios que ya tenían una base de datos creada. De esta manera fue posible agregar esta nueva función sin tener que eliminar los datos registrados anteriormente.
+
+\section{Funciones implementadas}
+
+En el módulo de cuentas financieras ya es posible crear nuevas cuentas y consultar las cuentas registradas por cada usuario. También pueden modificarse datos como el nombre, tipo y color de la cuenta. Además, se agregó la opción de ajustar manualmente el saldo, ya sea agregando o retirando dinero.
+
+En el apartado de gastos se pueden registrar movimientos seleccionando una cuenta financiera y una categoría. Al guardar un gasto, el monto se descuenta automáticamente del saldo actual de la cuenta correspondiente.
+
+También se desarrolló la edición y eliminación de gastos. Para evitar inconsistencias, al modificar un gasto primero se devuelve el monto anterior a la cuenta original y después se aplica el nuevo movimiento. En caso de eliminarlo, el dinero correspondiente se regresa automáticamente al saldo de la cuenta.
+
+Las categorías pueden crearse, modificarse y eliminarse. Además, cuando un usuario se registra por primera vez, el sistema genera automáticamente categorías básicas como comida, transporte, servicios, entretenimiento, renta y otros.
+
+En el módulo de metas se implementó la creación, edición y eliminación de metas de ahorro. Cada meta tiene un monto objetivo y un monto acumulado. También se permite agregar o retirar dinero, y el sistema calcula automáticamente el porcentaje de avance.
+
+\section{Interfaz y perfil del usuario}
+
+El Dashboard ya muestra información obtenida directamente de SQLite. Actualmente se presenta el saldo disponible total, el número de gastos registrados, el avance general de las metas de ahorro y las cuentas financieras que pertenecen al usuario.
+
+También se agregó un menú lateral desde el cual se puede acceder a las secciones de Resumen, Cuentas, Gastos, Metas, Reportes, Ajustes y Perfil.
+
+Dentro de la sección de perfil se puede modificar el nombre del usuario, seleccionar una fotografía de perfil y cambiar la contraseña. La fotografía seleccionada se almacena en la información del usuario y también se muestra en el Dashboard y en el menú lateral.
+
+\section{Estado actual y siguientes pasos}
+
+Actualmente STASH ya permite realizar las operaciones principales necesarias para llevar un control básico de las finanzas personales. La información queda almacenada de forma local en el dispositivo y cada usuario puede consultar solamente sus propias cuentas, gastos, categorías y metas.
+
+Como siguientes pasos quedan pendientes principalmente el desarrollo completo de los apartados de presupuestos, reportes y ajustes. También se continuará trabajando en algunos detalles visuales y en pruebas de funcionamiento para comprobar que las operaciones mantengan correctamente la información registrada.
+
+Para esta etapa del proyecto se continuará utilizando SQLite, ya que permite cumplir con los requerimientos actuales de la aplicación. Posteriormente se contempla migrar o sincronizar la información con una base de datos en la nube, con el objetivo de permitir respaldo de datos, sincronización entre diferentes dispositivos y preparar la aplicación para una posible publicación.
+
+\end{document}

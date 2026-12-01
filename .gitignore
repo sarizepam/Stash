@@ -153,3 +153,12 @@ vite.config.ts.timestamp-*
 
 expo-env.d.ts
 # @end expo-cli
+
+.expo/
+# Archivos de macOS
+.DS_Store
+
+# Bases de datos locales
+*.db
+*.db-wal
+*.db-shm

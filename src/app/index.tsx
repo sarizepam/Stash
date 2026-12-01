@@ -1,3 +1,4 @@
+
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -9,17 +10,38 @@ import {
   View,
 } from 'react-native';
 
-import { getSessionUserId } from '../services/session';
+import {
+  getSessionUserId,
+} from '../services/session';
+
+import {
+  initializeNotifications,
+} from '../services/notifications';
 
 export default function WelcomeScreen() {
-  const [checkingSession, setCheckingSession] =
-    useState(true);
+  const [
+    checkingSession,
+    setCheckingSession,
+  ] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     async function checkSession() {
       try {
+        // Solicitar permisos de notificaciones
+        // al abrir STASH por primera vez.
+
+        await initializeNotifications();
+
+        // Comprobar si existe una sesión válida.
+
         const userId =
           await getSessionUserId();
+
+        if (!active) {
+          return;
+        }
 
         if (userId) {
           router.replace('/dashboard');
@@ -27,17 +49,24 @@ export default function WelcomeScreen() {
         }
 
         setCheckingSession(false);
+
       } catch (error) {
         console.error(
           'Error al comprobar sesión:',
           error
         );
 
-        setCheckingSession(false);
+        if (active) {
+          setCheckingSession(false);
+        }
       }
     }
 
     checkSession();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (checkingSession) {
@@ -67,7 +96,8 @@ export default function WelcomeScreen() {
         </Text>
 
         <Text style={styles.description}>
-          Controla tus gastos y organiza tus finanzas personales.
+          Controla tus gastos y organiza
+          tus finanzas personales.
         </Text>
       </View>
 

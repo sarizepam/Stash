@@ -1,3 +1,4 @@
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -19,12 +20,34 @@ import {
   saveSession,
 } from '../services/session';
 
+/* =========================================================
+   VALIDACIÓN DE CORREO
+   ========================================================= */
+
+function isValidEmail(email: string): boolean {
+  const emailRegex =
+    /^[A-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,}$/i;
+
+  return (
+    email.length <= 254 &&
+    emailRegex.test(email.trim())
+  );
+}
+
+/* =========================================================
+   REGISTRO
+   ========================================================= */
+
 export default function RegisterScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const emailInvalid =
+    email.trim().length > 0 &&
+    !isValidEmail(email.trim());
 
   async function handleRegister() {
     if (
@@ -36,6 +59,17 @@ export default function RegisterScreen() {
       Alert.alert(
         'Faltan datos',
         'Completa todos los campos.'
+      );
+      return;
+    }
+
+    const normalizedEmail =
+      email.trim().toLowerCase();
+
+    if (!isValidEmail(normalizedEmail)) {
+      Alert.alert(
+        'Correo electrónico inválido',
+        'Ingresa un correo con un formato válido. Ejemplo: correo@gmail.com'
       );
       return;
     }
@@ -60,7 +94,7 @@ export default function RegisterScreen() {
       setLoading(true);
 
       const existingUser =
-        await getUserByEmail(email);
+        await getUserByEmail(normalizedEmail);
 
       if (existingUser) {
         Alert.alert(
@@ -71,14 +105,15 @@ export default function RegisterScreen() {
       }
 
       const userId = await createUser(
-        name,
-        email,
+        name.trim(),
+        normalizedEmail,
         password
       );
 
       await saveSession(userId);
 
       router.replace('/dashboard');
+
     } catch (error) {
       console.error(
         'Error al crear usuario:',
@@ -89,6 +124,7 @@ export default function RegisterScreen() {
         'Error',
         'No se pudo crear la cuenta.'
       );
+
     } finally {
       setLoading(false);
     }
@@ -117,6 +153,8 @@ export default function RegisterScreen() {
         Regístrate para comenzar a organizar tus finanzas.
       </Text>
 
+      {/* NOMBRE */}
+
       <Text style={styles.label}>
         Nombre
       </Text>
@@ -128,12 +166,17 @@ export default function RegisterScreen() {
         onChangeText={setName}
       />
 
+      {/* CORREO */}
+
       <Text style={styles.label}>
         Correo electrónico
       </Text>
 
       <TextInput
-        style={styles.input}
+        style={[
+          styles.input,
+          emailInvalid && styles.inputError,
+        ]}
         placeholder="correo@ejemplo.com"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -141,6 +184,15 @@ export default function RegisterScreen() {
         value={email}
         onChangeText={setEmail}
       />
+
+      {emailInvalid && (
+        <Text style={styles.errorText}>
+          Ingresa un correo electrónico válido.
+          Ejemplo: correo@gmail.com
+        </Text>
+      )}
+
+      {/* CONTRASEÑA */}
 
       <Text style={styles.label}>
         Contraseña
@@ -154,6 +206,8 @@ export default function RegisterScreen() {
         onChangeText={setPassword}
       />
 
+      {/* CONFIRMAR CONTRASEÑA */}
+
       <Text style={styles.label}>
         Confirmar contraseña
       </Text>
@@ -165,6 +219,8 @@ export default function RegisterScreen() {
         value={confirmPassword}
         onChangeText={setConfirmPassword}
       />
+
+      {/* BOTÓN REGISTRAR */}
 
       <Pressable
         style={[
@@ -188,9 +244,14 @@ export default function RegisterScreen() {
           ¿Ya tienes una cuenta? Iniciar sesión
         </Text>
       </Pressable>
+
     </ScrollView>
   );
 }
+
+/* =========================================================
+   ESTILOS
+   ========================================================= */
 
 const styles = StyleSheet.create({
   container: {
@@ -241,6 +302,18 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     marginBottom: 18,
     fontSize: 16,
+  },
+
+  inputError: {
+    borderColor: '#E53935',
+    marginBottom: 5,
+  },
+
+  errorText: {
+    color: '#E53935',
+    fontSize: 12,
+    marginBottom: 15,
+    marginLeft: 3,
   },
 
   button: {
