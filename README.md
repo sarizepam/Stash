@@ -1,14 +1,28 @@
 # STASH: Aplicación móvil multiplataforma para la administración de finanzas personales
 
+## Integrantes del equipo
+
+El proyecto STASH fue desarrollado como parte de la
+experiencia educativa Proyecto Integrador de
+Tecnologías Computacionales de la Universidad Veracruzana.
+
+| Integrante | Responsabilidades |
+|---|---|
+| Sarah Gabriela Hernández Castillo | Programación, implementación de funcionalidades e integración de la aplicación. |
+| Annie Lucía Carruyo Fernández | Coordinación del proyecto, diseño UI/UX y documentación. |
+| Ximena Ramírez Salinas | Elaboración y revisión de la documentación del proyecto. |
+| Angel Gabriel Flores González | Apoyo en el desarrollo y pruebas funcionales de la aplicación. |
+
+
 ## Descripción del proyecto
 
-STASH es una aplicación móvil multiplataforma orientada a la administración de finanzas personales. Será desarrollada mediante **React Native y Expo**, permitiendo utilizar una misma base de código para dispositivos **Android e iOS**.
+STASH es una aplicación móvil multiplataforma orientada a la administración de finanzas personales. Fue desarrollada mediante **React Native y Expo**, permitiendo utilizar una misma base de código para dispositivos **Android e iOS**.
 
-La aplicación permitirá al usuario registrar y consultar información financiera personal como cuentas, ingresos, gastos, categorías y presupuestos. Los datos capturados serán procesados para actualizar automáticamente los saldos de las cuentas y generar información resumida para su consulta.
+La aplicación permite al usuario registrar y consultar información financiera personal como cuentas, gastos, categorías y presupuestos. Los datos capturados se procesan para actualizar automáticamente los saldos de las cuentas y generar información resumida para su consulta.
 
-Desde el punto de vista técnico, STASH seguirá una arquitectura cliente-servidor. 
+Desde el punto de vista técnico, STASH utiliza una arquitectura local organizada en interfaces, servicios y persistencia mediante SQLite. La versión actual no requiere un servidor ni una API REST.
 
-La aplicación no realizará operaciones bancarias reales ni establecerá conexión automática con instituciones financieras. El registro de movimientos será realizado manualmente por el usuario.
+La aplicación no realiza operaciones bancarias reales ni establece conexión automática con instituciones financieras. El registro de movimientos se realiza manualmente por el usuario.
 
 ## Objetivo general
 
@@ -16,31 +30,34 @@ Desarrollar una aplicación móvil multiplataforma para dispositivos Android e i
 
 ## Principales funcionalidades
 
-Las principales funcionalidades contempladas para STASH son:
+Las principales funcionalidades implementadas en STASH son:
 
 - Registro e inicio de sesión de usuarios.
 - Gestión de cuentas personales, como efectivo, débito, crédito y ahorro.
-- Registro de ingresos y gastos.
+- Registro de gastos y ajustes de saldo de cuentas.
 - Clasificación de movimientos mediante categorías.
 - Actualización automática del saldo de cada cuenta y del balance general.
 - Consulta del historial de movimientos.
-- Gestión básica de presupuestos.
-- Visualización de reportes y distribución de gastos por categoría.
+- Gestión de presupuestos mensuales por categoría, con cálculo automático del consumo.
+- Gestión de metas de ahorro.
+- Recordatorios locales configurables.
+- Visualización de reportes y distribución de gastos por categoría y exportación en PDF.
 
 
-## Tecnologías propuestas
+## Tecnologías utilizadas
 
-Para el desarrollo del proyecto se contempla el uso de:
+Para el desarrollo del proyecto se utiliza:
 
 - React Native.
 - TypeScript.
 - Node.js.
-- Express.js.
+- Expo y Expo Router.
+- Expo SecureStore y Expo Notifications.
 - SQLite.
 - Git.
 - GitHub.
 
-React Native y Expo permiten desarrollar la aplicación para Android e iOS utilizando una misma base de código. Git y GitHub se utilizarán para el control de versiones y la colaboración entre los integrantes del equipo mediante ramas, commits y pull requests.
+React Native y Expo permiten desarrollar la aplicación para Android e iOS utilizando una misma base de código. Git y GitHub se utilizan para el control de versiones y la colaboración entre los integrantes del equipo mediante ramas, commits y pull requests.
 
 ## Requisitos previos
 
@@ -54,6 +71,19 @@ Antes de comenzar a trabajar con el proyecto se recomienda contar con:
 - Android Studio para el emulador de Android.
 - Expo para ejecutar y probar la aplicación durante el desarrollo.
 
+## Instalación y ejecución
+
+```bash
+git clone https://github.com/sarizepam/Stash.git
+cd Stash
+npm ci
+npx expo start
+```
+
+Presionar `a` para Android o `i` para el simulador de iOS (requiere macOS y Xcode). También se puede escanear el QR con Expo Go en un dispositivo compatible. Si la conexión local falla, ejecutar `npx expo start --tunnel`.
+
+La base de datos se inicializa automáticamente al abrir STASH. Las versiones exactas de las dependencias se encuentran en `package.json` y `package-lock.json`. Consultar la [guía de instalación](docs/instalacion.md) para requisitos y compilación APK.
+
 ## Control de versiones
 
 El proyecto utiliza **Git y GitHub** para administrar los cambios realizados en el código fuente.
@@ -66,28 +96,32 @@ Cada integrante del equipo podrá trabajar en ramas independientes y posteriorme
 
 ### 1. Cliente móvil
 
-La interfaz de usuario será desarrollada con **React Native y Expo**.
+La interfaz de usuario fue desarrollada con **React Native y Expo**.
 
 Esta capa será responsable de:
 
 - Mostrar las diferentes pantallas de la aplicación.
 - Capturar la información ingresada por el usuario.
 - Gestionar la navegación entre pantallas.
-- Validar datos básicos antes de enviarlos al servidor.
-- Consumir los servicios proporcionados por la API REST.
+- Validar datos básicos antes de guardarlos localmente.
+- Utilizar los servicios y funciones de acceso a SQLite.
 - Mostrar saldos, movimientos, cuentas y reportes.
 
-La misma base de código será utilizada para generar la aplicación en Android e iOS.
+La misma base de código se utiliza para generar la aplicación en Android e iOS.
 
 
+
+### 2. Servicios y almacenamiento local
+
+El código de `src/services/` gestiona sesiones, recordatorios y exportación de reportes. `src/database/database.ts` inicializa `stash.db` y contiene las consultas y operaciones financieras. No existe sincronización entre dispositivos en el MVP actual.
 
 ## Desarrollo multiplataforma
 
 STASH está diseñada para funcionar en los sistemas operativos móviles **Android e iOS**.
 
-Para evitar desarrollar dos aplicaciones independientes, se utilizará **React Native**, framework que permite construir interfaces móviles nativas utilizando JavaScript.
+Para evitar desarrollar dos aplicaciones independientes, se utiliza **React Native**, framework que permite construir interfaces móviles nativas utilizando JavaScript.
 
-Con React Native, la mayor parte del código será compartido entre ambas plataformas:
+Con React Native, la mayor parte del código se comparte entre ambas plataformas:
 
 ```text
                Código fuente STASH
@@ -95,3 +129,39 @@ Con React Native, la mayor parte del código será compartido entre ambas plataf
                 React Native + Expo
                   /             \
              Android            iOS
+```
+
+## Estructura de directorios
+
+```text
+Stash/
+├── src/
+│   ├── app/          # Pantallas y navegación
+│   ├── database/     # Persistencia SQLite
+│   ├── services/     # Sesiones, notificaciones y PDF
+│   └── theme/        # Temas de interfaz
+├── assets/           # Recursos gráficos
+├── docs/             # Documentación
+├── tests/            # Plan y resultados de pruebas
+├── app.json
+├── package.json
+└── README.md
+```
+
+## Documentación complementaria
+
+- [Manual de usuario](docs/manual_usuario.md)
+- [Documentación técnica](docs/documentacion_tecnica.md)
+- [Arquitectura y modelo de datos](docs/arquitectura.md)
+- [Instalación y compilación](docs/instalacion.md)
+- [Guía de contribución](docs/contribucion.md)
+- [Plan de pruebas](tests/plan_pruebas.md)
+- [Resultados de pruebas](tests/resultados_pruebas.md)
+
+## Autores y licencia
+
+Proyecto integrador académico desarrollado por el equipo STASH. Los créditos individuales y las condiciones de licencia deberán confirmarse por el equipo antes de la entrega. El historial de GitHub permite consultar las contribuciones registradas.
+
+## Alcance actual
+
+El objetivo general original se conserva. En la implementación revisada, los ingresos se reflejan mediante ajustes de saldo; no se ha verificado un módulo independiente de ingresos con historial propio. La aplicación es un prototipo académico local, no un producto bancario ni un sistema listo para producción.
