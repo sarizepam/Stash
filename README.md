@@ -160,8 +160,23 @@ Stash/
 
 ## Autores y licencia
 
-Proyecto integrador académico desarrollado por el equipo STASH. Los créditos individuales y las condiciones de licencia deberán confirmarse por el equipo antes de la entrega. El historial de GitHub permite consultar las contribuciones registradas.
+Proyecto integrador académico desarrollado por:
 
-## Alcance actual
+- **Sarah Gabriela Hernández Castillo**
+- **Annie Lucía Carruyo Fernández**
+- **Ximena Ramírez Salinas**
+- **Angel Gabriel Flores González**
 
-El objetivo general original se conserva. En la implementación revisada, los ingresos se reflejan mediante ajustes de saldo; no se ha verificado un módulo independiente de ingresos con historial propio. La aplicación es un prototipo académico local, no un producto bancario ni un sistema listo para producción.
+La autoría corresponde a los integrantes del equipo STASH. El desarrollo se realizó de manera colaborativa, con responsabilidades distribuidas en programación, diseño, documentación e integración del proyecto.
+
+**Licencia:** MIT. Consulta el archivo `LICENSE` incluido en la raíz del repositorio para conocer los términos de uso, modificación y distribución del software.
+
+## Alcance y limitaciones
+
+STASH es una aplicación móvil multiplataforma desarrollada con React Native y Expo, orientada a facilitar la administración de las finanzas personales. Su objetivo es permitir que los usuarios organicen sus cuentas, registren y consulten gastos, administren presupuestos, establezcan metas de ahorro y visualicen reportes de sus movimientos financieros.
+
+La versión entregada incluye registro e inicio de sesión, gestión de cuentas y categorías, administración de gastos, presupuestos, metas de ahorro, reportes gráficos, exportación de reportes en PDF y notificaciones locales personalizables.
+
+La información se almacena localmente mediante SQLite, por lo que no existe sincronización automática entre dispositivos ni respaldo remoto en la nube. Asimismo, los movimientos financieros requieren el registro manual por parte del usuario y los ingresos no cuentan con un módulo independiente de registro e historial; los ajustes de saldo permiten actualizar el dinero disponible en las cuentas.
+
+STASH constituye un prototipo académico funcional. Entre sus posibles mejoras futuras se encuentran la implementación de almacenamiento en la nube, sincronización entre dispositivos y ampliación de las opciones de administración financiera.
